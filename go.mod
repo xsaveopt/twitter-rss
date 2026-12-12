@@ -1,6 +1,6 @@
 module github.com/xsaveopt/twitter-rss
 
-go 1.26.4
+go 1.26.12
 
 require (
 	github.com/gorilla/feeds v1.2.0
