@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mmcdole/gofeed"
+	"github.com/mmcdole/gofeed/v2"
 
 	"github.com/xsaveopt/twitter-rss/internal/config"
 	"github.com/xsaveopt/twitter-rss/internal/nitter"
@@ -42,13 +42,13 @@ func parseRSS(t *testing.T, s string) rss {
 	return out
 }
 
-func at(t *testing.T, value string) *time.Time {
+func at(t *testing.T, value string) time.Time {
 	t.Helper()
 	parsed, err := time.Parse(time.RFC3339, value)
 	if err != nil {
 		t.Fatalf("parsing %q: %v", value, err)
 	}
-	return &parsed
+	return parsed
 }
 
 func builder(rewrite bool) *Builder {
@@ -62,21 +62,21 @@ func sampleFeed(t *testing.T) *nitter.Feed {
 		Title:   "Gopher / @gopher",
 		Link:    "https://nitter.example.com/gopher",
 		Origins: []string{"https://nitter.example.com"},
-		Fetched: *at(t, "2025-09-20T12:00:00Z"),
-		Items: []*gofeed.Item{
+		Fetched: at(t, "2025-09-20T12:00:00Z"),
+		Items: []gofeed.Item{
 			{
-				Title:           "Newer tweet",
-				Link:            "https://nitter.example.com/gopher/status/222#m",
-				Description:     "<p>Newer tweet</p>",
-				GUID:            "https://nitter.example.com/gopher/status/222#m",
-				PublishedParsed: at(t, "2025-09-16T12:30:00Z"),
+				Title:       "Newer tweet",
+				Link:        "https://nitter.example.com/gopher/status/222#m",
+				Description: "<p>Newer tweet</p>",
+				ID:          "https://nitter.example.com/gopher/status/222#m",
+				Published:   at(t, "2025-09-16T12:30:00Z"),
 			},
 			{
-				Title:           "@gopher: older tweet",
-				Link:            "https://nitter.example.com/gopher/status/111#m",
-				Description:     "<p>older tweet</p>",
-				GUID:            "https://nitter.example.com/gopher/status/111#m",
-				PublishedParsed: at(t, "2025-09-15T09:00:00Z"),
+				Title:       "@gopher: older tweet",
+				Link:        "https://nitter.example.com/gopher/status/111#m",
+				Description: "<p>older tweet</p>",
+				ID:          "https://nitter.example.com/gopher/status/111#m",
+				Published:   at(t, "2025-09-15T09:00:00Z"),
 			},
 		},
 	}
@@ -184,19 +184,19 @@ func TestCombinedSortsNewestFirstAcrossFeeds(t *testing.T) {
 		Title:   "Rust / @rustlang",
 		Link:    "https://nitter.example.com/rustlang",
 		Origins: []string{"https://nitter.example.com"},
-		Fetched: *at(t, "2025-09-20T12:00:00Z"),
-		Items: []*gofeed.Item{
+		Fetched: at(t, "2025-09-20T12:00:00Z"),
+		Items: []gofeed.Item{
 			{
-				Title:           "Newest of all",
-				Link:            "https://nitter.example.com/rustlang/status/999#m",
-				GUID:            "https://nitter.example.com/rustlang/status/999#m",
-				PublishedParsed: at(t, "2025-09-17T08:00:00Z"),
+				Title:     "Newest of all",
+				Link:      "https://nitter.example.com/rustlang/status/999#m",
+				ID:        "https://nitter.example.com/rustlang/status/999#m",
+				Published: at(t, "2025-09-17T08:00:00Z"),
 			},
 			{
-				Title:           "Oldest of all",
-				Link:            "https://nitter.example.com/rustlang/status/888#m",
-				GUID:            "https://nitter.example.com/rustlang/status/888#m",
-				PublishedParsed: at(t, "2025-09-14T08:00:00Z"),
+				Title:     "Oldest of all",
+				Link:      "https://nitter.example.com/rustlang/status/888#m",
+				ID:        "https://nitter.example.com/rustlang/status/888#m",
+				Published: at(t, "2025-09-14T08:00:00Z"),
 			},
 		},
 	}
@@ -241,12 +241,12 @@ func TestCombinedWithNoFeeds(t *testing.T) {
 }
 
 func TestItemsFallBackForMissingFields(t *testing.T) {
-	fetched := *at(t, "2025-09-20T12:00:00Z")
+	fetched := at(t, "2025-09-20T12:00:00Z")
 	f := &nitter.Feed{
 		Handle:  "gopher",
 		Origins: []string{"https://nitter.example.com"},
 		Fetched: fetched,
-		Items: []*gofeed.Item{
+		Items: []gofeed.Item{
 			{
 				Title: "No guid, no date",
 				Link:  "https://nitter.example.com/gopher/status/1#m",
@@ -271,7 +271,7 @@ func TestItemsFallBackForMissingFields(t *testing.T) {
 
 func TestItemsKeepExistingGUID(t *testing.T) {
 	f := sampleFeed(t)
-	f.Items[0].GUID = "tag:nitter.example.com,2025:222"
+	f.Items[0].ID = "tag:nitter.example.com,2025:222"
 
 	items := builder(true).items(f)
 	if items[0].Id != "tag:nitter.example.com,2025:222" {
@@ -362,25 +362,25 @@ func TestCombinedUndatedItemDoesNotOutrankNewerDatedItems(t *testing.T) {
 	undated := &nitter.Feed{
 		Handle:  "gopher",
 		Origins: []string{"https://nitter.example.com"},
-		Fetched: *at(t, "2025-09-16T00:00:00Z"),
-		Items: []*gofeed.Item{
+		Fetched: at(t, "2025-09-16T00:00:00Z"),
+		Items: []gofeed.Item{
 			{
 				Title: "No date",
 				Link:  "https://nitter.example.com/gopher/status/1#m",
-				GUID:  "https://nitter.example.com/gopher/status/1#m",
+				ID:    "https://nitter.example.com/gopher/status/1#m",
 			},
 		},
 	}
 	dated := &nitter.Feed{
 		Handle:  "rustlang",
 		Origins: []string{"https://nitter.example.com"},
-		Fetched: *at(t, "2025-09-20T12:00:00Z"),
-		Items: []*gofeed.Item{
+		Fetched: at(t, "2025-09-20T12:00:00Z"),
+		Items: []gofeed.Item{
 			{
-				Title:           "Dated",
-				Link:            "https://nitter.example.com/rustlang/status/2#m",
-				GUID:            "https://nitter.example.com/rustlang/status/2#m",
-				PublishedParsed: at(t, "2025-09-18T08:00:00Z"),
+				Title:     "Dated",
+				Link:      "https://nitter.example.com/rustlang/status/2#m",
+				ID:        "https://nitter.example.com/rustlang/status/2#m",
+				Published: at(t, "2025-09-18T08:00:00Z"),
 			},
 		},
 	}
@@ -419,10 +419,10 @@ func TestCombinedUndatedItemsAreStableAcrossRenders(t *testing.T) {
 	f := &nitter.Feed{
 		Handle:  "gopher",
 		Origins: []string{"https://nitter.example.com"},
-		Fetched: *at(t, "2025-09-16T00:00:00Z"),
-		Items: []*gofeed.Item{
-			{Title: "First undated", GUID: "a"},
-			{Title: "Second undated", GUID: "b"},
+		Fetched: at(t, "2025-09-16T00:00:00Z"),
+		Items: []gofeed.Item{
+			{Title: "First undated", ID: "a"},
+			{Title: "Second undated", ID: "b"},
 		},
 	}
 

@@ -58,11 +58,11 @@ func (b *Builder) items(f *nitter.Feed) []*feeds.Item {
 	items := make([]*feeds.Item, 0, len(f.Items))
 	for _, it := range f.Items {
 		created := f.Fetched
-		if it.PublishedParsed != nil {
-			created = *it.PublishedParsed
+		if !it.Published.IsZero() {
+			created = it.Published
 		}
 		link := b.rewrite(f.Origins, it.Link)
-		id := it.GUID
+		id := it.ID
 		if id == "" {
 			id = link
 		}

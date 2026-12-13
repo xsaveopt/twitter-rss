@@ -146,8 +146,8 @@ func TestFetchParsesFixture(t *testing.T) {
 	if f.Items[0].Title != "Second post with <b>markup</b>" {
 		t.Errorf("Items[0].Title = %q", f.Items[0].Title)
 	}
-	if f.Items[0].PublishedParsed == nil {
-		t.Error("Items[0].PublishedParsed is nil")
+	if f.Items[0].Published.IsZero() {
+		t.Error("Items[0].Published is zero")
 	}
 
 	wantOrigins := []string{srv.URL, "https://nitter.example.com"}

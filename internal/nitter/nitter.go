@@ -13,7 +13,7 @@ import (
 	"sync/atomic"
 	"time"
 
-	"github.com/mmcdole/gofeed"
+	"github.com/mmcdole/gofeed/v2"
 
 	"github.com/xsaveopt/twitter-rss/internal/config"
 )
@@ -29,7 +29,7 @@ type Feed struct {
 	Title   string
 	Link    string
 	Origins []string
-	Items   []*gofeed.Item
+	Items   []gofeed.Item
 	Fetched time.Time
 }
 
