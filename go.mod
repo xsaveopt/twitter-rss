@@ -4,7 +4,7 @@ go 1.27.5
 
 require (
 	github.com/gorilla/feeds v1.2.0
-	github.com/mmcdole/gofeed/v2 v2.0.0
+	github.com/mmcdole/gofeed/v2 v2.0.1
 )
 
 require (
