@@ -258,8 +258,8 @@ func TestItemsFallBackForMissingFields(t *testing.T) {
 	if len(items) != 1 {
 		t.Fatalf("got %d items, want 1", len(items))
 	}
-	if items[0].Id != "https://x.com/gopher/status/1" {
-		t.Errorf("Id = %q, want the rewritten link as the fallback id", items[0].Id)
+	if items[0].Id != "https://x.com/i/status/1" {
+		t.Errorf("Id = %q, want the id built from the tweet link", items[0].Id)
 	}
 	if items[0].Created.IsZero() {
 		t.Error("Created is zero, want a fallback time")
@@ -269,8 +269,49 @@ func TestItemsFallBackForMissingFields(t *testing.T) {
 	}
 }
 
-func TestItemsKeepExistingGUID(t *testing.T) {
+func TestItemsUseSameIDAcrossInstances(t *testing.T) {
+	const want = "https://x.com/i/status/222"
+	tests := []struct {
+		name string
+		link string
+		guid string
+	}{
+		{"first instance", "https://one.example.com/gopher/status/222#m", "https://one.example.com/gopher/status/222#m"},
+		{"second instance", "https://two.example.com/gopher/status/222#m", "https://two.example.com/gopher/status/222#m"},
+		{"plain http and other casing", "http://two.example.com/Gopher/status/222#m", "http://two.example.com/Gopher/status/222#m"},
+		{"numeric guid", "https://one.example.com/gopher/status/222#m", "222"},
+		{"only the guid has the tweet", "", "https://one.example.com/gopher/status/222#m"},
+	}
+	for _, tt := range tests {
+		for _, rewrite := range []bool{true, false} {
+			t.Run(tt.name, func(t *testing.T) {
+				f := &nitter.Feed{
+					Handle:  "gopher",
+					Origins: []string{"https://one.example.com"},
+					Items:   []gofeed.Item{{Link: tt.link, ID: tt.guid}},
+				}
+				if got := builder(rewrite).items(f)[0].Id; got != want {
+					t.Errorf("Id = %q with rewrite %v, want %q", got, rewrite, want)
+				}
+			})
+		}
+	}
+}
+
+func TestItemsFallBackToLinkWithoutTweetID(t *testing.T) {
+	f := &nitter.Feed{
+		Handle:  "gopher",
+		Origins: []string{"https://nitter.example.com"},
+		Items:   []gofeed.Item{{Link: "https://nitter.example.com/gopher"}},
+	}
+	if got := builder(true).items(f)[0].Id; got != "https://x.com/gopher" {
+		t.Errorf("Id = %q, want the rewritten link", got)
+	}
+}
+
+func TestItemsKeepGUIDWithoutTweetID(t *testing.T) {
 	f := sampleFeed(t)
+	f.Items[0].Link = "https://nitter.example.com/gopher"
 	f.Items[0].ID = "tag:nitter.example.com,2025:222"
 
 	items := builder(true).items(f)

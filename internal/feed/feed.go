@@ -1,6 +1,7 @@
 package feed
 
 import (
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -10,6 +11,8 @@ import (
 	"github.com/xsaveopt/twitter-rss/internal/config"
 	"github.com/xsaveopt/twitter-rss/internal/nitter"
 )
+
+var tweetID = regexp.MustCompile(`/status/([0-9]+)`)
 
 type Builder struct {
 	rewriteLinks bool
@@ -62,20 +65,28 @@ func (b *Builder) items(f *nitter.Feed) []*feeds.Item {
 			created = it.Published
 		}
 		link := b.rewrite(f.Origins, it.Link)
-		id := it.ID
-		if id == "" {
-			id = link
-		}
 		items = append(items, &feeds.Item{
 			Title:       prefixHandle(handle, it.Title),
 			Link:        &feeds.Link{Href: link},
 			Description: it.Description,
 			Author:      &feeds.Author{Name: "@" + handle},
-			Id:          id,
+			Id:          itemID(it.Link, it.ID, link),
 			Created:     created,
 		})
 	}
 	return items
+}
+
+func itemID(link, guid, fallback string) string {
+	for _, s := range []string{link, guid} {
+		if m := tweetID.FindStringSubmatch(s); m != nil {
+			return "https://x.com/i/status/" + m[1]
+		}
+	}
+	if guid != "" {
+		return guid
+	}
+	return fallback
 }
 
 func (b *Builder) rewrite(origins []string, link string) string {
