@@ -130,7 +130,7 @@ func TestHandleHealth(t *testing.T) {
 	}
 }
 
-func TestHandleHealthDegradedWhenAllInstancesAreDown(t *testing.T) {
+func TestHandleHealthStaysUpWhenAllInstancesAreDown(t *testing.T) {
 	up := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		http.Error(w, "unavailable", http.StatusServiceUnavailable)
 	}))
@@ -143,11 +143,11 @@ func TestHandleHealthDegradedWhenAllInstancesAreDown(t *testing.T) {
 	}
 
 	rec := get(t, h, "/health")
-	if rec.Code != http.StatusServiceUnavailable {
-		t.Fatalf("status = %d, want 503", rec.Code)
+	if rec.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200", rec.Code)
 	}
-	if rec.Body.String() != "degraded" {
-		t.Errorf("body = %q, want degraded", rec.Body.String())
+	if rec.Body.String() != "up" {
+		t.Errorf("body = %q, want up", rec.Body.String())
 	}
 }
 

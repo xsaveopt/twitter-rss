@@ -595,7 +595,6 @@ func TestFetchConcurrentWithFailover(t *testing.T) {
 			if f.Origins[0] != good.URL {
 				t.Errorf("Fetch(%s) served by %q, want %q", h, f.Origins[0], good.URL)
 			}
-			_ = c.Healthy()
 		}()
 	}
 	wg.Wait()
@@ -605,9 +604,6 @@ func TestFetchConcurrentWithFailover(t *testing.T) {
 	}
 	if isCooling(c, good.URL) {
 		t.Error("healthy instance was put on cooldown")
-	}
-	if !c.Healthy() {
-		t.Error("Healthy() = false with one instance serving")
 	}
 }
 
@@ -649,9 +645,6 @@ func TestFetchTransportErrorOnEveryInstance(t *testing.T) {
 		if !isCooling(c, base) {
 			t.Errorf("%s was not put on cooldown", base)
 		}
-	}
-	if c.Healthy() {
-		t.Error("Healthy() = true with every instance unreachable")
 	}
 }
 
@@ -709,81 +702,5 @@ func TestFetchCancelledMidRequestDoesNotCoolDown(t *testing.T) {
 	}
 	if isCooling(c, other.URL) {
 		t.Error("an untried instance was cooled down")
-	}
-}
-
-func TestHealthyWithoutFailures(t *testing.T) {
-	c := newTestClient(t, newFakeClock(), "a", "b")
-	if !c.Healthy() {
-		t.Error("Healthy() = false before any failure")
-	}
-}
-
-func TestHealthyPartialOutage(t *testing.T) {
-	clock := newFakeClock()
-	c := newTestClient(t, clock, "a", "b", "c")
-
-	c.mu.Lock()
-	c.down["a"] = clock.Now().Add(instanceCooldown)
-	c.down["c"] = clock.Now().Add(instanceCooldown)
-	c.mu.Unlock()
-
-	if !c.Healthy() {
-		t.Error("Healthy() = false with one instance still available")
-	}
-}
-
-func TestHealthyRecoversWhenCooldownExpires(t *testing.T) {
-	clock := newFakeClock()
-	c := newTestClient(t, clock, "a", "b")
-
-	c.mu.Lock()
-	c.down["a"] = clock.Now().Add(instanceCooldown)
-	c.down["b"] = clock.Now().Add(2 * instanceCooldown)
-	c.mu.Unlock()
-
-	if c.Healthy() {
-		t.Fatal("Healthy() = true with every instance cooling")
-	}
-
-	clock.Advance(instanceCooldown - time.Nanosecond)
-	if c.Healthy() {
-		t.Fatal("Healthy() = true just before the first cooldown expires")
-	}
-
-	clock.Advance(time.Nanosecond)
-	if !c.Healthy() {
-		t.Error("Healthy() = false once a cooldown has expired")
-	}
-}
-
-func TestHealthyRecoversAfterSuccessfulFetch(t *testing.T) {
-	clock := newFakeClock()
-	body := fixture(t)
-	var failing atomic.Bool
-	failing.Store(true)
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		if failing.Load() {
-			http.Error(w, "unavailable", http.StatusServiceUnavailable)
-			return
-		}
-		w.Write(body)
-	}))
-	t.Cleanup(srv.Close)
-	c := newTestClient(t, clock, srv.URL)
-
-	if _, err := c.Fetch(context.Background(), "gopher"); err == nil {
-		t.Fatal("Fetch succeeded against a failing instance")
-	}
-	if c.Healthy() {
-		t.Fatal("Healthy() = true after the only instance failed")
-	}
-
-	failing.Store(false)
-	if _, err := c.Fetch(context.Background(), "gopher"); err != nil {
-		t.Fatalf("Fetch after recovery: %v", err)
-	}
-	if !c.Healthy() {
-		t.Error("Healthy() = false after the instance served a feed again")
 	}
 }

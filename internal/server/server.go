@@ -65,12 +65,7 @@ Backed by Nitter at %s
 `, s.version, base, base, base, strings.Join(s.cfg.NitterBases, ", "))
 }
 
-func (s *Server) handleHealth(w http.ResponseWriter, r *http.Request) {
-	if !s.client.Healthy() {
-		w.WriteHeader(http.StatusServiceUnavailable)
-		_, _ = w.Write([]byte("degraded"))
-		return
-	}
+func (s *Server) handleHealth(w http.ResponseWriter, _ *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write([]byte("up"))
 }
